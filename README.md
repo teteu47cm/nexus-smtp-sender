@@ -6,6 +6,12 @@ Painel web em **Node.js** para operação, monitoramento e teste de envio por SM
 ![Express](https://img.shields.io/badge/Express-5-000000?style=flat-square&logo=express)
 ![Licença](https://img.shields.io/badge/licença-MIT-blue?style=flat-square)
 
+## Pré-visualização
+
+<p align="center">
+  <img src="docs/images/painel.png" alt="Painel Nexus SMTP v4.0 — dashboard de monitoramento" width="900"/>
+</p>
+
 ## Visão geral
 
 O **Nexus SMTP** centraliza a gestão de contas SMTP, modelos de mensagem e filas de envio em uma interface única (Nexus v4). O backend expõe API REST e **WebSocket** para atualizar o painel sem recarregar a página.
