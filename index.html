@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus - Monitoramento SMTP</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root { --accent-cyan: #00e5ff; --accent-blue: #007bff; --bg-dark: #05070a; --card-bg: #0a101a; --border-color: rgba(0, 229, 255, 0.2); }
+        body { background-color: var(--bg-dark); color: #ffffff; font-family: "Inter", sans-serif; margin: 0; min-height: 100vh; overflow-x: hidden; }
+        .font-orbitron { font-family: "Orbitron", sans-serif; }
+        
+        .sidebar { width: 260px; background: rgba(10, 16, 26, 0.95); backdrop-filter: blur(10px); border-right: 1px solid var(--border-color); position: fixed; height: 100%; z-index: 1000; overflow-y: auto; transition: 0.3s; }
+        .sidebar-header { padding: 25px; border-bottom: 1px solid var(--border-color); text-align: center; }
+        .sidebar-header img { height: 40px; filter: drop-shadow(0 0 8px var(--accent-cyan)); }
+        
+        .menu-link { display: flex; align-items: center; gap: 12px; padding: 10px 20px; color: #94a3b8; border-radius: 12px; margin: 2px 15px; font-size: 0.8rem; font-weight: 500; transition: all 0.3s; text-decoration: none; cursor: pointer; }
+        .menu-link:hover, .menu-link.active { background: rgba(0, 229, 255, 0.1); color: var(--accent-cyan); box-shadow: inset 0 0 10px rgba(0, 229, 255, 0.05); }
+        
+        .main { margin-left: 260px; transition: 0.3s; width: calc(100% - 260px); min-height: 100vh; display: flex; flex-direction: column; }
+        .topbar { height: 80px; margin: 15px 25px; background: rgba(10, 16, 26, 0.8); backdrop-filter: blur(12px); border: 1px solid var(--border-color); border-radius: 20px; display: flex; align-items: center; justify-content: space-between; padding: 0 25px; position: sticky; top: 15px; z-index: 900; }
+        .info-pill { background: rgba(0, 229, 255, 0.05); border: 1px solid var(--border-color); padding: 6px 18px; border-radius: 99px; font-size: 0.75rem; color: #94a3b8; font-family: "Orbitron", sans-serif; }
+        
+        .nexus-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 25px; transition: 0.3s; height: 100%; }
+        .nexus-card:hover { border-color: var(--accent-cyan); transform: translateY(-2px); box-shadow: 0 0 20px rgba(0, 229, 255, 0.1); }
+        
+        .nexus-input { width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); color: #fff; padding: 12px 20px; border-radius: 12px; font-size: 14px; outline: none; transition: 0.3s; }
+        .nexus-input:focus { border-color: var(--accent-cyan); }
+        .nexus-btn { background: var(--accent-cyan); color: #000 !important; font-weight: 700; padding: 10px 20px; border-radius: 12px; border: none; cursor: pointer; transition: 0.3s; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .nexus-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        .nexus-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .nexus-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        .nexus-table th { padding: 12px; text-align: left; color: #475569; font-size: 11px; text-transform: uppercase; font-family: 'Orbitron', sans-serif; }
+        .nexus-table td { padding: 15px; background: rgba(255,255,255,0.02); border-top: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; }
+        .nexus-table tr td:first-child { border-left: 1px solid rgba(255,255,255,0.05); border-radius: 12px 0 0 12px; }
+        .nexus-table tr td:last-child { border-right: 1px solid rgba(255,255,255,0.05); border-radius: 0 12px 12px 0; }
+
+        .view { display: none; padding: 0 25px 25px; }
+        .view.active { display: block; }
+
+        #space-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at 50% 50%, #0a192f 0%, #05070a 100%); }
+        .star { position: absolute; background: white; border-radius: 50%; opacity: 0.3; }
+        
+        .status-sent { color: #f39c12; font-weight: bold; }
+        .status-opened { color: #2ecc71; font-weight: bold; }
+        .status-failed { color: #e74c3c; font-weight: bold; }
+        .status-spam { color: #9b59b6; font-weight: bold; }
+        .status-full { color: #3498db; font-weight: bold; }
+        
+        textarea { width: 100%; background: rgba(0,0,0,0.3) !important; border: 1px solid var(--border-color) !important; color: #fff !important; padding: 15px !important; border-radius: 12px !important; font-family: monospace; outline: none; }
+        
+        .scrollable-list { max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color); padding: 10px; margin-top: 10px; border-radius: 12px; background: rgba(0,0,0,0.2); }
+        
+        @media (max-width: 900px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main { margin-left: 0; width: 100%; } }
+    </style>
+</head>
+<body>
+    <div id="space-bg"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header"><img src="logo.png"></div>
+        <div class="pb-20 mt-6">
+            <div class="text-[10px] font-orbitron text-slate-500 uppercase tracking-widest mb-2 px-6">Monitoramento</div>
+            <a href="#" onclick="showView('dashboard')" class="menu-link active" id="link-dashboard"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <a href="#" onclick="showView('smtp')" class="menu-link" id="link-smtp"><i class="fas fa-server"></i> Atualizar SMTP</a>
+            <a href="#" onclick="showView('format')" class="menu-link" id="link-format"><i class="fas fa-envelope-open-text"></i> Formato do Email</a>
+            <a href="#" onclick="showView('config')" class="menu-link" id="link-config"><i class="fas fa-cog"></i> Configurações</a>
+            <a href="#" onclick="showView('smtp-tester')" class="menu-link" id="link-smtp-tester"><i class="fas fa-vial"></i> Testador SMTP</a>
+            <a href="#" onclick="showView('reports-view'); fetchReports();" class="menu-link" id="link-reports-view"><i class="fas fa-file-alt"></i> Relatórios Detalhados</a>
+            <a href="#" onclick="showView('search-history'); fetchCloudSearchHistory();" class="menu-link" id="link-search-history"><i class="fas fa-history"></i> Histórico Cloud</a>
+            
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="flex items-center gap-4">
+                <i class="fas fa-bars lg:hidden cursor-pointer text-xl" onclick="toggleSidebar()"></i>
+                <h2 class="font-orbitron text-sm font-bold tracking-tighter text-cyan-400">NEXUS <span class="text-white">SMTP v4.0</span></h2>
+            </div>
+            <div class="flex items-center gap-3">
+                <div id="filter-status-tag" class="hidden animate-pulse bg-violet-600/20 border border-violet-500 text-violet-400 text-[10px] px-3 py-1 rounded-full font-orbitron">
+                    <i class="fas fa-filter mr-1"></i> FILTRO: <span id="filter-success">0</span> ✅ | <span id="filter-fail">0</span> ❌
+                </div>
+                <div class="info-pill"><i class="fas fa-clock mr-2"></i> <span id="current-time">00:00:00</span></div>
+                <div class="info-pill hidden sm:block"><i class="fas fa-shield-alt mr-2 text-cyan-400"></i> SECURE</div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD VIEW -->
+        <div id="dashboard" class="view active">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="nexus-card flex flex-col items-center justify-center text-center">
+                    <div class="text-4xl font-orbitron text-emerald-400 mb-2" id="total-opened-summary">0</div>
+                    <div class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Total Abertos</div>
+                </div>
+                <div class="nexus-card flex flex-col items-center justify-center text-center">
+                    <div class="text-4xl font-orbitron text-cyan-400 mb-2" id="total-sent-summary">0</div>
+                    <div class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Total Enviados</div>
+                </div>
+                <div class="nexus-card flex flex-col items-center justify-center text-center">
+                    <div class="text-4xl font-orbitron text-rose-500 mb-2" id="total-failed-summary">0</div>
+                    <div class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Total Falhas</div>
+                </div>
+            </div>
+
+            <div class="nexus-card mb-8">
+                <div class="flex flex-wrap gap-3">
+                    <button class="nexus-btn" onclick="startSenderPrompt()"><i class="fas fa-play"></i> Iniciar</button>
+                    <button class="nexus-btn" onclick="pauseSender()"><i class="fas fa-pause"></i> Pausar</button>
+                    <button class="nexus-btn" onclick="terminateSender()"><i class="fas fa-stop"></i> Encerrar</button>
+                    <button class="nexus-btn bg-blue-600 !text-white" onclick="downloadSentEmails()"><i class="fas fa-download"></i> Log Enviados</button>
+                    <button class="nexus-btn bg-rose-600 !text-white" onclick="clearFailedEmails()"><i class="fas fa-trash"></i> Limpar Falhas</button>
+                    <button class="nexus-btn bg-slate-700 !text-white" onclick="clearSentEmails()"><i class="fas fa-eraser"></i> Limpar Enviados</button>
+                    <input type="file" id="recipient-file-input" class="hidden" onchange="handleRecipientFileSelect(event)">
+                    <button class="nexus-btn bg-cyan-900 !text-cyan-400" onclick="document.getElementById('recipient-file-input').click()"><i class="fas fa-file-import"></i> Carregar Lista</button>
+                </div>
+            </div>
+
+            <div class="nexus-card overflow-x-auto">
+                <h3 class="section-title"><i class="fas fa-list"></i> Logs de Envio</h3>
+                <table class="nexus-table">
+                    <thead>
+                        <tr>
+                            <th>Destinatário</th>
+                            <th>Status</th>
+                            <th>SMTP</th>
+                            <th>ID da Mensagem</th>
+                            <th>Motivo</th>
+                            <th>Data/Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody id="email-table-body"></tbody>
+                </table>
+                <div class="flex items-center justify-between mt-6 px-2">
+                    <button onclick="prevPage()" id="prev-page-btn" class="nexus-btn"><i class="fas fa-chevron-left"></i></button>
+                    <span id="page-info" class="text-xs font-orbitron text-slate-500 tracking-tighter">Página 1 de 1</span>
+                    <button onclick="nextPage()" id="next-page-btn" class="nexus-btn"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- REPORTS VIEW -->
+        <div id="reports-view" class="view">
+            <div class="nexus-card">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="section-title mb-0"><i class="fas fa-file-invoice"></i> Relatórios de Envios Passados</h3>
+                    <button class="nexus-btn bg-slate-800" onclick="fetchReports()"><i class="fas fa-sync"></i> Atualizar</button>
+                </div>
+                <div id="reports-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Relatórios carregados via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- SEARCH HISTORY VIEW -->
+        <div id="search-history" class="view">
+            <div class="nexus-card">
+                <h3 class="section-title"><i class="fas fa-history"></i> Histórico de Buscas na Cloud</h3>
+                <ul id="cloud-search-history-list" class="space-y-3"></ul>
+            </div>
+        </div>
+
+        <!-- CONFIG VIEW -->
+        <div id="config" class="view">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="nexus-card">
+                    <h3 class="section-title"><i class="fas fa-sliders-h"></i> Configuração Geral</h3>
+                    <textarea id="config-editor" class="h-64 mb-4"></textarea>
+                    <button class="nexus-btn w-full" onclick="saveConfig()">Salvar Configurações</button>
+                </div>
+                <div class="space-y-6">
+                    <div class="nexus-card">
+                        <h3 class="section-title"><i class="fas fa-key"></i> API Gemini</h3>
+                        <input type="password" id="gemini-api-key-input" placeholder="Cole sua chave da API aqui" class="nexus-input mb-4 text-center">
+                        <button class="nexus-btn w-full" onclick="saveApiKey()">Salvar Chave</button>
+                    </div>
+                    <div class="nexus-card">
+                        <h3 class="section-title"><i class="fas fa-reply"></i> Endereço de Resposta</h3>
+                        <input type="email" id="reply-to-input" placeholder="email@exemplo.com" class="nexus-input mb-4 text-center">
+                        <button class="nexus-btn w-full" onclick="saveReplyTo()">Salvar Reply-To</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FORMAT VIEW -->
+        <div id="format" class="view">
+            <div class="nexus-card mb-6">
+                <h3 class="section-title"><i class="fas fa-code"></i> Template do E-mail</h3>
+                <textarea id="format-editor" class="h-[500px] mb-4"></textarea>
+                <div class="flex flex-wrap gap-4 items-center justify-between">
+                    <div class="flex gap-6">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="contentType" value="html" checked onchange="window.setEmailContentType(this.value)" class="w-4 h-4 accent-cyan-400"> 
+                            <span class="text-sm">HTML</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="contentType" value="text" onchange="window.setEmailContentType(this.value)" class="w-4 h-4 accent-cyan-400"> 
+                            <span class="text-sm">Texto Plano</span>
+                        </label>
+                    </div>
+                    <div class="flex gap-3">
+                        <button class="nexus-btn bg-slate-800 !text-white" onclick="toggleAIChat()"><i class="fas fa-robot"></i> Criar com IA</button>
+                        <button class="nexus-btn bg-emerald-600 !text-white" onclick="previewFormat()"><i class="fas fa-eye"></i> Visualizar</button>
+                        <button class="nexus-btn" onclick="saveFormat()"><i class="fas fa-save"></i> Salvar</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="ai-chat-container" class="nexus-card hidden">
+                <h3 class="section-title text-emerald-400"><i class="fas fa-brain"></i> Nexus AI Assistant</h3>
+                <div id="ai-chat-box" class="h-64 overflow-y-auto mb-4 p-4 bg-black/40 rounded-xl border border-white/5 space-y-4"></div>
+                <div class="flex gap-2">
+                    <input type="text" id="ai-chat-input" placeholder="Ex: Crie um template de cobrança elegante..." class="nexus-input !text-left">
+                    <button class="nexus-btn" onclick="sendChatMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SMTP VIEW -->
+        <div id="smtp" class="view">
+            <div class="nexus-card">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="section-title mb-0"><i class="fas fa-list-ul"></i> Lista de Contas SMTP</h3>
+                    <div class="info-pill">Total: <b id="smtp-list-count">0</b></div>
+                </div>
+                <textarea id="smtp-list-editor" class="h-[500px] mb-4" placeholder="host:porta:email:senha ou email:senha"></textarea>
+                <div class="flex gap-3">
+                    <button class="nexus-btn flex-1" onclick="saveSmtpList()"><i class="fas fa-cloud-upload-alt"></i> Atualizar Lista</button>
+                    <button class="nexus-btn bg-violet-600 !text-white" onclick="startFilterMode()"><i class="fas fa-filter"></i> Filtro de Qualidade</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SMTP TESTER VIEW -->
+        <div id="smtp-tester" class="view">
+            <div class="nexus-card mb-6">
+                <h3 class="section-title"><i class="fas fa-microscope"></i> SMTP Tester & Cloud Search</h3>
+                <div class="flex flex-wrap gap-3 mb-6">
+                    <button class="nexus-btn bg-cyan-900 !text-cyan-400" onclick="buscarLoginsCloud()"><i class="fas fa-cloud-download-alt"></i> Buscar na Cloud</button>
+                    <input type="file" id="smtp-file-input" class="hidden" onchange="handleFileSelect(event)">
+                    <button class="nexus-btn bg-slate-800 !text-white" onclick="document.getElementById('smtp-file-input').click()"><i class="fas fa-file-upload"></i> Carregar Arquivo</button>
+                    <button class="nexus-btn bg-emerald-600 !text-white" onclick="startSmtpTest()"><i class="fas fa-vial"></i> Iniciar Teste</button>
+                    <button class="nexus-btn bg-violet-600 !text-white" onclick="startFilterMode()"><i class="fas fa-filter"></i> Filtro de Qualidade</button>
+                    <button class="nexus-btn bg-amber-600 !text-white" onclick="pauseSmtpTest()"><i class="fas fa-pause"></i> Pausar</button>
+                    <button class="nexus-btn bg-rose-600 !text-white" onclick="stopSmtpTest()"><i class="fas fa-times-circle"></i> Parar</button>
+                </div>
+                <div id="smtp-credentials-input" contenteditable="true" class="h-64 overflow-y-auto mb-4 p-4 bg-black/40 rounded-xl border border-white/5 font-mono text-sm outline-none"></div>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="p-4 bg-slate-900/50 rounded-xl border border-white/5">
+                        <div class="text-xs uppercase text-slate-500 font-bold mb-1">Carregados</div>
+                        <div class="text-2xl font-orbitron text-white" id="cloud-login-count">0</div>
+                    </div>
+                    <div class="p-4 bg-emerald-900/20 rounded-xl border border-emerald-500/20">
+                        <div class="text-xs uppercase text-emerald-500 font-bold mb-1">Lives</div>
+                        <div class="text-2xl font-orbitron text-emerald-400" id="live-smtp-count">0</div>
+                    </div>
+                    <div class="p-4 bg-rose-900/20 rounded-xl border border-rose-500/20">
+                        <div class="text-xs uppercase text-rose-500 font-bold mb-1">Dies</div>
+                        <div class="text-2xl font-orbitron text-rose-400" id="die-smtp-count">0</div>
+                    </div>
+                    <div class="p-4 bg-amber-900/20 rounded-xl border border-amber-500/20">
+                        <div class="text-xs uppercase text-amber-500 font-bold mb-1">Inválidos</div>
+                        <div class="text-2xl font-orbitron text-amber-400" id="invalid-smtp-count">0</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div>
+                        <h4 class="text-[10px] font-orbitron text-emerald-400 uppercase mb-2">Lives Encontradas</h4>
+                        <ul id="live-smtp-list" class="scrollable-list text-emerald-400 text-xs"></ul>
+                    </div>
+                    <div>
+                        <h4 class="text-[10px] font-orbitron text-rose-400 uppercase mb-2">Falhas (Die)</h4>
+                        <ul id="die-smtp-list" class="scrollable-list text-rose-400 text-xs"></ul>
+                    </div>
+                    <div>
+                        <h4 class="text-[10px] font-orbitron text-amber-400 uppercase mb-2">Inválidos</h4>
+                        <ul id="invalid-smtp-list" class="scrollable-list text-amber-400 text-xs"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PREVIEW VIEW -->
+        <div id="preview" class="view">
+            <div class="nexus-card">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="section-title mb-0">Visualização de Template</h3>
+                    <button class="nexus-btn bg-slate-800 !text-white" onclick="showView('format')">Voltar ao Editor</button>
+                </div>
+                <iframe id="preview-frame" class="w-full h-[70vh] bg-white rounded-xl"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+        
+        // Timer
+        setInterval(() => {
+            document.getElementById('current-time').innerText = new Date().toLocaleTimeString();
+        }, 1000);
+
+        // UI State
+        window.showView = function(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.menu-link').forEach(l => l.classList.remove('active'));
+            
+            document.getElementById(viewId).classList.add('active');
+            const link = document.getElementById('link-' + viewId);
+            if(link) link.classList.add('active');
+            
+            if (window.innerWidth < 900) toggleSidebar();
+        };
+
+        // Logic (Re-implemented from monitoring.html)
+        const FORBIDDEN_DOMAINS = ["@gmail.com", "@yahoo.com", "@outlook.com", "@hotmail.com", "@live.com", "@aol.com", "@icloud.com"];
+        let conversationHistory = [];
+        let cloudSearchHistoryData = [];
+        let isSenderRunning = false;
+        let currentPage = 1;
+        const rowsPerPage = 10;
+        let allEmails = [];
+        let emailContentType = 'html';
+        let currentRecipientFileContent = null;
+
+        window.setEmailContentType = (val) => emailContentType = val;
+
+        window.previewFormat = function() {
+            const content = document.getElementById('format-editor').value;
+            if (!content) { Swal.fire('Erro', 'Editor vazio!', 'error'); return; }
+            document.getElementById('preview-frame').srcdoc = content;
+            window.showView('preview');
+        };
+
+        window.toggleAIChat = () => $('#ai-chat-container').toggleClass('hidden');
+
+        async function fetchDashboardData() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+                $('#total-opened-summary').text(data.total_opened);
+                $('#total-sent-summary').text(data.total_sent);
+                $('#total-failed-summary').text(data.total_failed);
+                isSenderRunning = data.isSenderRunning;
+                allEmails = data.emails.sort((a, b) => {
+                    const order = { 'opened': 1, 'failed': 2, 'sent': 3 };
+                    return (order[a.status] || 99) - (order[b.status] || 99);
+                }).reverse();
+                renderEmailTable();
+            } catch (e) { console.error(e); }
+        }
+
+        function renderEmailTable() {
+            const start = (currentPage - 1) * rowsPerPage;
+            const paginated = allEmails.slice(start, start + rowsPerPage);
+            let html = '';
+            paginated.forEach(e => {
+                let statusClass = 'status-sent';
+                if (e.type === 'opened') statusClass = 'status-opened';
+                if (e.type === 'failed') statusClass = 'status-failed';
+                if (e.status.includes('Spam')) statusClass = 'status-spam';
+                if (e.status.includes('Cheia')) statusClass = 'status-full';
+
+                html += `<tr>
+                    <td>${e.recipient}</td>
+                    <td class="${statusClass}">${e.status}</td>
+                    <td>${e.smtpUser || 'N/A'}</td>
+                    <td class="font-mono text-[10px] ${e.messageId ? 'opacity-50' : 'text-amber-500'}">${e.messageId || 'PENDENTE/SEM ID'}</td>
+                    <td class="text-rose-400 text-xs">${e.reason || ''}</td>
+                    <td class="text-slate-500 text-xs">${e.timestamp ? new Date(e.timestamp).toLocaleString() : 'N/A'}</td>
+                </tr>`;
+            });
+            $('#email-table-body').html(html);
+            $('#page-info').text(`Página ${currentPage} de ${Math.ceil(allEmails.length / rowsPerPage) || 1}`);
+        }
+
+        window.prevPage = () => { if(currentPage > 1) { currentPage--; renderEmailTable(); } };
+        window.nextPage = () => { if(currentPage * rowsPerPage < allEmails.length) { currentPage++; renderEmailTable(); } };
+
+        window.startSenderPrompt = async function() {
+            let list = currentRecipientFileContent || prompt("Nome da lista (lista.txt):") || 'lista.txt';
+            const content = $('#format-editor').val();
+            if(!content) { Swal.fire('Erro', 'Template vazio!', 'error'); return; }
+            
+            try {
+                const res = await fetch('/start-sender', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ list, content, contentType: emailContentType })
+                });
+                Swal.fire('Nexus', await res.text(), 'info');
+                fetchDashboardData();
+            } catch(e) { Swal.fire('Erro', 'Conexão falhou', 'error'); }
+        };
+
+        window.pauseSender = () => fetch('/pause-sender', {method: 'POST'}).then(r => r.text()).then(t => Swal.fire('Nexus', t, 'info'));
+        window.terminateSender = () => fetch('/terminate-sender', {method: 'POST'}).then(r => r.text()).then(t => { Swal.fire('Nexus', t, 'info'); fetchDashboardData(); });
+        
+        window.clearFailedEmails = () => Swal.fire({title: 'Limpar falhas?', showCancelButton: true}).then(r => r.isConfirmed && fetch('/clear-failed-emails', {method: 'POST'}).then(() => fetchDashboardData()));
+        window.clearSentEmails = () => Swal.fire({title: 'Limpar enviados?', showCancelButton: true}).then(r => r.isConfirmed && fetch('/clear-sent-emails', {method: 'POST'}).then(() => fetchDashboardData()));
+
+        window.startFilterMode = async function() {
+            if (!currentRecipientFileContent) {
+                Swal.fire('Aviso', 'Por favor, carregue uma lista de e-mails primeiro usando o botão "Carregar Lista".', 'warning');
+                return;
+            }
+
+            const content = $('#format-editor').val();
+            if (!content) { Swal.fire('Erro', 'Template vazio!', 'error'); return; }
+
+            const result = await Swal.fire({
+                title: 'Filtro de Qualidade',
+                text: "Isso vai testar CADA SMTP da sua lista. SMTPs ruins serão removidos automaticamente.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#7c3aed',
+                confirmButtonText: 'Sim, Filtrar!'
+            });
+
+            if (result.isConfirmed) {
+                $('#filter-status-tag').removeClass('hidden');
+                $('#filter-success').text('0');
+                $('#filter-fail').text('0');
+
+                try {
+                    const res = await fetch('/start-filter', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ 
+                            list: currentRecipientFileContent, 
+                            content, 
+                            contentType: emailContentType 
+                        })
+                    });
+                } catch(e) { Swal.fire('Erro', 'Conexão falhou', 'error'); }
+            }
+        };
+
+        window.downloadSentEmails = () => window.location.href = '/download-sent-emails';
+
+        // Novas Funções Implementadas
+        window.saveSmtpList = async function() {
+            const list = $('#smtp-list-editor').val();
+            try {
+                await fetch('/update-smtp-list', { method: 'POST', body: list });
+                Swal.fire('Sucesso', 'Lista SMTP atualizada!', 'success');
+                $('#smtp-list-count').text(list.split('\n').filter(Boolean).length);
+            } catch(e) { Swal.fire('Erro', 'Falha ao salvar SMTPs', 'error'); }
+        };
+
+        window.saveApiKey = async function() {
+            const apiKey = $('#gemini-api-key-input').val();
+            try {
+                await fetch('/update-api-key', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ apiKey }) });
+                Swal.fire('Sucesso', 'Chave API salva!', 'success');
+            } catch(e) { Swal.fire('Erro', 'Falha ao salvar chave', 'error'); }
+        };
+
+        window.saveReplyTo = async function() {
+            const replyTo = $('#reply-to-input').val();
+            try {
+                await fetch('/update-reply-to', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ replyTo }) });
+                Swal.fire('Sucesso', 'Reply-To atualizado!', 'success');
+            } catch(e) { Swal.fire('Erro', 'Falha ao salvar Reply-To', 'error'); }
+        };
+
+        window.saveConfig = async function() {
+            try {
+                const config = JSON.parse($('#config-editor').val());
+                await fetch('/update-config', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(config) });
+                Swal.fire('Sucesso', 'Configurações salvas!', 'success');
+            } catch(e) { Swal.fire('Erro', 'JSON Inválido ou falha na conexão', 'error'); }
+        };
+
+        window.saveFormat = async function() {
+            const content = $('#format-editor').val();
+            try {
+                await fetch('/update-format', { method: 'POST', body: content });
+                Swal.fire('Sucesso', 'Template salvo!', 'success');
+            } catch(e) { Swal.fire('Erro', 'Falha ao salvar template', 'error'); }
+        };
+
+        window.fetchCloudSearchHistory = async function() {
+            try {
+                const r = await fetch('/get-cloud-search-history');
+                const history = await r.json();
+                let html = '';
+                history.reverse().forEach((item, idx) => {
+                    html += `<li class="p-3 bg-white/5 rounded-lg border border-white/5 flex justify-between items-center">
+                        <div>
+                            <span class="text-cyan-400 font-bold">${item.keyword}</span> 
+                            <span class="text-[10px] text-slate-500 ml-2">${new Date(item.timestamp).toLocaleString()}</span>
+                            <div class="text-[10px] text-slate-400">${item.logins.length} logins encontrados</div>
+                        </div>
+                        <button class="text-rose-500 p-2" onclick="deleteHistory(${idx})"><i class="fas fa-trash"></i></button>
+                    </li>`;
+                });
+                $('#cloud-search-history-list').html(html || '<li class="text-slate-500 text-center">Nenhum histórico encontrado</li>');
+            } catch(e) { console.error(e); }
+        };
+
+        window.deleteHistory = async function(idx) {
+            if(confirm("Deseja excluir este item?")) {
+                await fetch(`/delete-cloud-search-history/${idx}`, { method: 'DELETE' });
+                window.fetchCloudSearchHistory();
+            }
+        };
+
+        window.fetchReports = async function() {
+            try {
+                const r = await fetch('/reports');
+                const reports = await r.json();
+                let html = '';
+                reports.forEach(report => {
+                    const stats = report.stats || { success: 0, opened: 0, failed: 0, spam: 0 };
+                    const progress = stats.total ? Math.round(((stats.success + stats.failed) / stats.total) * 100) : 100;
+                    
+                    html += `
+                    <div class="p-5 bg-black/40 rounded-2xl border border-white/5 hover:border-violet-500/50 transition-all">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h4 class="text-cyan-400 font-orbitron text-xs">${report.id}</h4>
+                                <span class="text-[10px] text-slate-500">${new Date(report.timestamp).toLocaleString()}</span>
+                            </div>
+                            <span class="px-2 py-1 rounded text-[9px] font-bold uppercase ${report.status === 'running' ? 'bg-amber-500/20 text-amber-500 animate-pulse' : 'bg-emerald-500/20 text-emerald-500'}">
+                                ${report.status}
+                            </span>
+                        </div>
+                        
+                        <div class="grid grid-cols-4 gap-2 mb-4 text-center">
+                            <div class="p-2 bg-white/5 rounded-lg">
+                                <div class="text-xs font-bold text-emerald-400">${stats.success}</div>
+                                <div class="text-[8px] text-slate-500 uppercase">Sucesso</div>
+                            </div>
+                            <div class="p-2 bg-white/5 rounded-lg">
+                                <div class="text-xs font-bold text-violet-400">${stats.opened || 0}</div>
+                                <div class="text-[8px] text-slate-500 uppercase">Lidos</div>
+                            </div>
+                            <div class="p-2 bg-white/5 rounded-lg">
+                                <div class="text-xs font-bold text-rose-400">${stats.failed}</div>
+                                <div class="text-[8px] text-slate-500 uppercase">Falhas</div>
+                            </div>
+                            <div class="p-2 bg-white/5 rounded-lg">
+                                <div class="text-xs font-bold text-orange-400">${stats.spam || 0}</div>
+                                <div class="text-[8px] text-slate-500 uppercase">Spam</div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button class="nexus-btn !py-1 !px-3 bg-violet-600/20 !text-violet-400 border border-violet-500/30 w-full" onclick="downloadOpened('${report.id}')">
+                                <i class="fas fa-eye"></i> Baixar Lidos
+                            </button>
+                            <button class="nexus-btn !py-1 !px-3 bg-emerald-600/20 !text-emerald-400 border border-emerald-500/30 w-full" onclick="downloadSuccess('${report.id}')">
+                                <i class="fas fa-check"></i> Baixar Sucessos
+                            </button>
+                        </div>
+                    </div>`;
+                });
+                $('#reports-list').html(html || '<div class="col-span-2 text-center text-slate-500">Nenhum relatório encontrado.</div>');
+            } catch(e) { console.error(e); }
+        };
+
+        window.downloadOpened = async function(id) {
+            const r = await fetch('/reports');
+            const reports = await r.json();
+            const report = reports.find(r => r.id === id);
+            if(report && report.opened_emails) {
+                const blob = new Blob([report.opened_emails.join('\n')], {type: 'text/plain'});
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `lidos_${id}.txt`;
+                a.click();
+            } else {
+                Swal.fire('Nexus', 'Ninguém abriu este envio ainda.', 'info');
+            }
+        };
+
+        // SMTP Tester & Cloud
+        window.buscarLoginsCloud = async function() {
+            const kw = prompt("Keyword (ex: empresa.pt):");
+            if(!kw) return;
+            $('#smtp-test-results h3').text('Buscando...');
+            try {
+                const r = await fetch(`/proxy-cloud-logins?keyword=${encodeURIComponent(kw)}&format=plain`);
+                const text = await r.text();
+                let array = text.split('\n').filter(l => {
+                    const m = l.match(/@([^:\s]+)/);
+                    return m ? !FORBIDDEN_DOMAINS.some(d => m[0].includes(d)) : true;
+                });
+                $('#smtp-credentials-input').text(array.join('\n'));
+                $('#cloud-login-count').text(array.length);
+                startSmtpTest();
+            } catch(e) { Swal.fire('Erro', 'Cloud offline', 'error'); }
+        };
+
+        window.startSmtpTest = async function() {
+            const credentials = $('#smtp-credentials-input').text().split('\n').filter(Boolean);
+            $('#live-smtp-count, #die-smtp-count, #invalid-smtp-count').text('0');
+            $('#live-smtp-list, #die-smtp-list, #invalid-smtp-list').html('');
+            fetch('/check-smtp', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ credentials })
+            });
+        };
+
+        window.stopSmtpTest = () => fetch('/stop-smtp-test', {method: 'POST'});
+        window.pauseSmtpTest = () => fetch('/pause-smtp-test', {method: 'POST'});
+
+        // AI Chat
+        window.sendChatMessage = async function() {
+            const prompt = $('#ai-chat-input').val();
+            if(!prompt) return;
+            $('#ai-chat-box').append(`<div class="text-right"><span class="bg-cyan-500/20 p-2 rounded-lg text-sm">${prompt}</span></div>`);
+            $('#ai-chat-input').val('');
+            
+            try {
+                const r = await fetch('/generate-template', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ history: conversationHistory, prompt })
+                });
+                const res = await r.json();
+                const aiMsg = res.template || res.error;
+                $('#ai-chat-box').append(`<div class="text-left"><span class="bg-white/5 p-2 rounded-lg text-sm block">${aiMsg}</span></div>`);
+                if(aiMsg.includes('<html') || aiMsg.includes('<div')) {
+                    if(confirm("Aplicar template HTML gerado?")) $('#format-editor').val(aiMsg);
+                }
+                conversationHistory.push({role:'user', parts:[{text:prompt}]}, {role:'model', parts:[{text:aiMsg}]});
+            } catch(e) { $('#ai-chat-box').append('<div class="text-rose-500 text-xs">Erro na IA</div>'); }
+        };
+
+        // File Handlers
+        let currentRecipientFileName = null;
+        window.handleRecipientFileSelect = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            currentRecipientFileName = file.name;
+            const reader = new FileReader();
+            reader.onload = (ev) => { 
+                currentRecipientFileContent = ev.target.result; 
+                Swal.fire('Nexus', `Lista <b>${file.name}</b> carregada com sucesso!`, 'success'); 
+            };
+            reader.readAsText(file);
+        };
+
+        window.handleFileSelect = (e) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => { $('#smtp-credentials-input').text(ev.target.result); startSmtpTest(); };
+            reader.readAsText(e.target.files[0]);
+        };
+
+        // Config & SMTP Init
+        async function init() {
+            fetchDashboardData();
+            fetch('/get-config').then(r => r.json()).then(d => $('#config-editor').val(JSON.stringify(d, null, 2)));
+            fetch('/get-format').then(r => r.text()).then(t => $('#format-editor').val(t));
+            fetch('/get-smtp-list').then(r => r.text()).then(t => { $('#smtp-list-editor').val(t); $('#smtp-list-count').text(t.split('\n').filter(Boolean).length); });
+            fetch('/get-api-key').then(r => r.json()).then(d => $('#gemini-api-key-input').val(d.apiKey));
+            fetch('/get-reply-to').then(r => r.json()).then(d => $('#reply-to-input').val(d.replyTo));
+        }
+
+        // WebSockets
+        const ws = new WebSocket(`ws://${window.location.host}`);
+        ws.onmessage = (event) => {
+            const res = JSON.parse(event.data);
+
+            // Monitoramento do Filtro
+            if(res.type === 'filter_output') {
+                // Agora, res.data já é a string limpa
+                if(res.data.includes('APROVADO ✅')) {
+                    $('#filter-success').text(parseInt($('#filter-success').text()) + 1);
+                } else if(res.data.includes('REPROVADO ❌') || res.data.includes('ERRO ❌')) {
+                    $('#filter-fail').text(parseInt($('#filter-fail').text()) + 1);
+                }
+                // Opcional: Para ver o progresso detalhado no console do navegador
+                console.log('[Filter Progress]', res.data);
+            } else if (res.type === 'filter_output_raw') {
+                // Para qualquer outra saída não-JSON do filtro
+                console.log('[Filter Raw Output]', res.data);
+            } else if(res.type === 'filter_status' && res.status === 'finished') {
+                Swal.fire('Filtro Concluído', 'O arquivo bin/contas foi atualizado com os SMTPs bons.', 'success');
+                setTimeout(() => $('#filter-status-tag').addClass('hidden'), 5000);
+            }
+
+            if(res.type === 'smtp_live') {
+                const count = parseInt($('#live-smtp-count').text()) + 1;
+                $('#live-smtp-count').text(count);
+                $('#live-smtp-list').append(`<li>${res.data}</li>`);
+                const editor = $('#smtp-list-editor');
+                if(!editor.val().includes(res.data)) {
+                    editor.val(editor.val() + res.data + '\n');
+                    $('#smtp-list-count').text(parseInt($('#smtp-list-count').text()) + 1);
+                }
+            } else if(res.type === 'smtp_die') {
+                $('#die-smtp-count').text(parseInt($('#die-smtp-count').text()) + 1);
+                $('#die-smtp-list').append(`<li>${res.data}</li>`);
+            }
+        };
+
+        // Space BG
+        const space = document.getElementById("space-bg");
+        for (let i = 0; i < 100; i++) {
+            const star = document.createElement("div");
+            star.className = "star";
+            star.style.left = Math.random() * 100 + "%";
+            star.style.top = Math.random() * 100 + "%";
+            star.style.width = star.style.height = (Math.random() * 2 + 1) + "px";
+            space.appendChild(star);
+        }
+
+        init();
+        setInterval(fetchDashboardData, 5000);
+    </script>
+</body>
+</html>

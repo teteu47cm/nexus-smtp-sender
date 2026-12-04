@@ -1,0 +1,9 @@
+{
+  "subject": "Assunto do e-mail",
+  "mail_name": "Nome do remetente",
+  "email": "",
+  "reply_to": "",
+  "limit_process": 120,
+  "gemini_api_key": "",
+  "replyTo": ""
+}
