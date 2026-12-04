@@ -1,6 +1,6 @@
 # GUIA DE OPERAÇÃO - PROJETO SMTP SENDER (sem extrator bancário)
 
-Repositório GitHub sugerido: `teteu47cm/nexus-smtp-sender`
+Repositório: https://github.com/teteu47cm/nexus-smtp-sender
 ## teteu47cm
 
 Este projeto possui duas formas de operação: **Terminal (CLI)** para envios rápidos e **Painel Web** para gestão completa, extração e rastreamento.

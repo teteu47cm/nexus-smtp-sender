@@ -4,32 +4,32 @@ Painel web em **Node.js** para operação, monitoramento e teste de envio por SM
 
 ![Node.js](https://img.shields.io/badge/Node.js-ESM-339933?style=flat-square&logo=node.js)
 ![Express](https://img.shields.io/badge/Express-5-000000?style=flat-square&logo=express)
-![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
+![Licença](https://img.shields.io/badge/licença-MIT-blue?style=flat-square)
 
 ## Visão geral
 
-O **Nexus SMTP** centraliza a gestão de contas SMTP, templates de mensagem e filas de envio em uma interface única (Nexus v4). O backend expõe API REST + **WebSocket** para atualizar o dashboard sem refresh.
+O **Nexus SMTP** centraliza a gestão de contas SMTP, modelos de mensagem e filas de envio em uma interface única (Nexus v4). O backend expõe API REST e **WebSocket** para atualizar o painel sem recarregar a página.
 
 ## Principais recursos
 
-- **Dashboard** — status de envios, falhas categorizadas (spam, caixa cheia, inválido, etc.) e paginação de logs
+- **Dashboard** — status de envios, falhas categorizadas (spam, caixa cheia, e-mail inválido, etc.) e paginação de logs
 - **Controle de envio** — iniciar, pausar e encerrar o worker; carregar listas por arquivo
-- **Testador SMTP** — validação de credenciais com classificação live / die / inválido
-- **Filtro de qualidade** — modo que testa SMTPs da lista antes da campanha
+- **Testador SMTP** — validação de credenciais com classificação (ativo, inválido, morto)
+- **Filtro de qualidade** — testa cada SMTP da lista antes da campanha
 - **Relatórios** — histórico de campanhas com métricas e exportação
-- **Rastreamento** — pixel de abertura com geolocalização e user-agent (quando HTTPS está configurado)
-- **Configuração** — assunto, remetente, Reply-To e integração opcional com API Gemini para templates
-- **HTTPS opcional** — suporte a `key.pem` / `cert.pem` locais
+- **Rastreamento** — pixel de abertura com geolocalização e navegador (com HTTPS configurado)
+- **Configuração** — assunto, nome do remetente, e-mail de resposta e integração opcional com API Gemini
+- **HTTPS opcional** — suporte a certificados locais `key.pem` e `cert.pem`
 
-## Stack
+## Tecnologias
 
 | Camada | Tecnologia |
 |--------|------------|
 | Servidor | Express 5, `server.mjs` (ESM) |
 | E-mail | Nodemailer |
-| Tempo real | `ws` |
-| Worker | `src/work.js`, `src/app.js` |
-| UI | HTML estático (`monitoring.html`) |
+| Tempo real | WebSocket (`ws`) |
+| Envio | `src/work.js`, `src/app.js` |
+| Interface | HTML estático (`monitoring.html`) |
 
 ## Início rápido
 
@@ -48,24 +48,24 @@ bin/contas
 
 Formato: `host;porta;usuario;senha` (uma conta por linha).
 
-Suba o painel:
+Inicie o painel:
 
 ```bash
 node src/server.mjs
 ```
 
-Abra **http://localhost:3000** (ou **https** se os certificados existirem).
+Acesse **http://localhost:3000** (ou **https** se os certificados existirem).
 
 Scripts auxiliares: `go.bat`, `smtp-checker.js`, `organize_list.py`.
 
-## Variáveis / scripts opcionais
+## Scripts opcionais (Discord)
 
-Scrapers Discord (`discord_cloud_scraper.py`, `scraper_last.py`) usam:
+Os scrapers `discord_cloud_scraper.py` e `scraper_last.py` usam as variáveis de ambiente:
 
 - `DISCORD_CHANNEL_ID`
 - `DISCORD_USER_TOKEN`
 
-Não commite tokens; configure apenas no ambiente local.
+Não envie tokens para o Git; configure só na sua máquina.
 
 ## Estrutura
 
@@ -73,21 +73,20 @@ Não commite tokens; configure apenas no ambiente local.
 src/
   server.mjs      # API + WebSocket + painel
   work.js         # lógica de envio
-  core/           # mailer, workers
+  core/           # mailer e workers
   util/           # templates e formatação
-public/           # assets do painel (servidos na raiz)
-bin/contas        # SMTPs (local, gitignored)
+bin/contas        # SMTPs (local, ignorado pelo Git)
 ```
 
 ## Segurança
 
 - `config.json`, listas, logs e credenciais SMTP estão no `.gitignore`.
-- Use repositório e VPS com acesso restrito; rotacione chaves se expostas acidentalmente.
+- Mantenha o repositório e o servidor com acesso restrito; troque as chaves se houver vazamento.
 
 ## Autor
 
-**[@teteu47cm](https://github.com/teteu47cm)** — portfolio de automação e backends Node.js.
+**[@teteu47cm](https://github.com/teteu47cm)** — portfólio de automação e backends em Node.js.
 
 ## Licença
 
-MIT — use por sua conta e risco, respeitando leis de spam e provedores de e-mail.
+MIT — utilize por sua conta e responsabilidade, respeitando legislação de comunicação e políticas dos provedores de e-mail.
