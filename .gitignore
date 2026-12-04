@@ -1,0 +1,26 @@
+node_modules/
+.env
+*.pem
+config.json
+bin/contas
+ENVIADOR_SMTPS/bin/contas
+ENVIADOR_SMTPS/fail.txt
+ENVIADOR_SMTPS/test.txt
+lista.txt
+live.txt
+die.txt
+success.txt
+reject.txt
+invalid.txt
+limit_reached.txt
+spam_blocked.txt
+summary.txt
+reports.json
+cloud_search_history.json
+teste_envio.txt
+temp_*
+erros smtp/
+ENVIADOR_SMTPS/erros smtp/
+*.log
+npm-debug.log
+.DS_Store
