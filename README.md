@@ -100,7 +100,7 @@ bin/contas        # SMTPs (local, ignorado pelo Git)
 
 ## Autor
 
-**[@teteu47cm](https://github.com/teteu47cm)** — portfólio de automação e backends em Node.js.
+**[Matheus Alencar de Araújo](https://github.com/teteu47cm)** (`teteu47cm`) — automação e backends em Node.js.
 
 ## Licença
 
