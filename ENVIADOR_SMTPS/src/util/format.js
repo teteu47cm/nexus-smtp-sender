@@ -11,9 +11,8 @@ const __dirname = path.dirname(__filename);
 export function formatMessage(values, content) {
     let formattedMessage = content;
     
-    // Configurações fixas do seu servidor
-    const serverUrl = "http://127.0.0.1:3000";
-    const redirectUrl = "https://example.com";
+    const serverUrl = (process.env.TRACKING_BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+    const redirectUrl = process.env.TRACKING_CLICK_REDIRECT_URL || 'https://example.com';
 
     // Prepara o email em Base64 para evitar bloqueios de filtros
     if (values.email) {

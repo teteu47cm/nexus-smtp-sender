@@ -1,6 +1,6 @@
 @echo off
 
-title CODER BY: Nexus
+title Nexus SMTP — Enviador
 node src/app
 
 goto START

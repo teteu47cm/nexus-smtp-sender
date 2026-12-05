@@ -16,6 +16,7 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = 3000;
+const AUTH_SERVER_URL = (process.env.AUTH_SERVER_URL || '').replace(/\/$/, '');
 
 app.use(express.static(path.join(__dirname, '..')));
 app.use(express.json({ limit: '50mb' }));
@@ -1003,12 +1004,13 @@ app.post('/stop-smtp-test', (req, res) => {
 // 🧩 PERIODIC AUTHORIZATION CHECK
 // ===========================================================
 async function iniciarVerificacaoPeriodica() {
+    if (!AUTH_SERVER_URL) return;
     const { id } = await getMachineId();
     console.log("🔒 Starting periodic authorization check every 5 minutes...");
 
     setInterval(async () => {
         try {
-            const response = await fetch(`http://127.0.0.1:3000/check-approval-status?id=${id}`);
+            const response = await fetch(`${AUTH_SERVER_URL}/check-approval-status?id=${id}`);
             const data = await response.json();
 
             if (!data.approved) {
@@ -1025,10 +1027,11 @@ async function iniciarVerificacaoPeriodica() {
 // 🧩 CLIENT STATUS UPDATE (ONLINE/OFFLINE)
 // ===========================================================
 async function updateClientStatus(status) {
+    if (!AUTH_SERVER_URL) return;
     const { id, hostname } = await getMachineId();
     console.log(`🔄 Updating status to: ${status}`);
     try {
-        await fetch('http://127.0.0.1:3000/update-client-status', {
+        await fetch(`${AUTH_SERVER_URL}/update-client-status`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id, hostname, status })
@@ -1047,7 +1050,7 @@ async function updateClientStatus(status) {
         console.log(`✅ Monitoring server listening on http://0.0.0.0:${port}`);
     });
 
-    console.log("🎉 Server fully authorized and ready (Nexus Bypass Active).");
+    console.log("🎉 Nexus SMTP server ready.");
 })();
 
 // Handle graceful shutdown to notify the server that it's going offline

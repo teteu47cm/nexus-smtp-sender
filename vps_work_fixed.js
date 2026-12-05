@@ -1,4 +1,6 @@
 const { readFileSync, appendFileSync, existsSync } = require('node:fs');
+const path = require('node:path');
+const deployRoot = process.env.DEPLOY_ROOT || process.cwd();
 const { setTimeout } = require('node:timers/promises');
 const chalk = require('chalk');
 const { Mailer } = require('./core/mailer');
@@ -17,7 +19,7 @@ let customContent = "";
 if (contentPath && contentPath !== "none" && existsSync(contentPath)) {
     customContent = readFileSync(contentPath, 'utf-8');
 } else {
-    const defaultTemplate = "./src/util/template-nfe.html";
+    const defaultTemplate = path.join(deployRoot, 'src/util/template-nfe.html');
     if (existsSync(defaultTemplate)) {
         customContent = readFileSync(defaultTemplate, 'utf-8');
     }
@@ -42,7 +44,7 @@ function summarizeError(msg) {
 
 async function loadSmtpPool() {
     try {
-        const fileToRead = (smtpsPath && smtpsPath !== "none" && existsSync(smtpsPath)) ? smtpsPath : './bin/contas';
+        const fileToRead = (smtpsPath && smtpsPath !== "none" && existsSync(smtpsPath)) ? smtpsPath : path.join(deployRoot, 'bin/contas');
         const raw = readFileSync(fileToRead, 'utf-8').split('\n').filter(Boolean);
         for (const line of raw) {
             const parts = line.split(/:|\||;/g).map(p => p.trim());
@@ -146,6 +148,6 @@ async function start() {
 
 function save(name, data) {
     if (!name.endsWith('.txt')) name += ".txt";
-    appendFileSync("./" + name, data + '\n');
+    appendFileSync(path.join(deployRoot, name), data + '\n');
 }
 start();

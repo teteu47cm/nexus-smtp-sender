@@ -80,7 +80,8 @@ app.get('/', (req, res) => {
 app.get('/t.png', async (req, res) => {
     const { id, e } = req.query;
     const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
-    const geo = geoip.lookup(ip === '::1' ? '127.0.0.1' : ip) || { city: 'Desconhecida', region: '??' };
+    const geoIp = ip === '::1' || ip === '127.0.0.1' ? '8.8.8.8' : ip;
+    const geo = geoip.lookup(geoIp) || { city: 'Desconhecida', region: '??' };
     const parser = new UAParser(req.headers['user-agent']);
     const device = `${parser.getOS().name || 'Desconhecido'} (${parser.getDevice().model || 'PC'})`;
 

@@ -1,5 +1,5 @@
 # Script para Liberar Portas SMTP no Firewall do Windows
-# Desenvolvido por: Nexus
+# Utilitário local — ajuste caminhos e regras de firewall conforme seu ambiente
 
 $ports = @(25, 465, 587, 2525)
 $ruleNameIn = "NEXUS_SMTP_INBOUND"

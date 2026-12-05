@@ -4,7 +4,7 @@ const fs = require('fs');
 function formatMessage(values, content) {
     if (!content) return '';
     let formattedMessage = content;
-    const serverUrl = "http://127.0.0.1:3000";
+    const serverUrl = (process.env.TRACKING_BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
 
     if (values.email) {
         values.encodedEmail = Buffer.from(values.email).toString('base64');

@@ -73,6 +73,15 @@ Os scrapers `discord_cloud_scraper.py` e `scraper_last.py` usam as variáveis de
 
 Não envie tokens para o Git; configure só na sua máquina.
 
+## Variáveis de ambiente
+
+| Variável | Uso |
+|----------|-----|
+| `TRACKING_BASE_URL` | URL pública do painel para pixel/cliques (padrão `http://127.0.0.1:3000`) |
+| `TRACKING_CLICK_REDIRECT_URL` | Destino após clique rastreado no módulo `ENVIADOR_SMTPS` |
+| `AUTH_SERVER_URL` | Servidor opcional de aprovação/status de cliente (deixe vazio para desativar) |
+| `DEPLOY_ROOT` | Raiz da instalação em scripts `vps_work*` (padrão: diretório atual) |
+
 ## Estrutura
 
 ```text

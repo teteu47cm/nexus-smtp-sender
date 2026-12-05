@@ -77,7 +77,7 @@
             <?php if($adm_status >= 1): ?>
             <div>
                 <div class="text-[10px] font-orbitron text-red-500/50 uppercase tracking-widest mb-2 px-4">Administração</div>
-                <a href="#" class="menu-link text-red-400 hover:text-red-300"><i class="fas fa-shield-alt"></i> Painel Admin</a>
+                <a href="#" class="menu-link text-red-400 hover:text-red-300" title="Configure o URL do painel admin no seu deploy"><i class="fas fa-shield-alt"></i> Painel Admin</a>
             </div>
             <?php endif; ?>
 

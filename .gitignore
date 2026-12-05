@@ -17,6 +17,8 @@ spam_blocked.txt
 summary.txt
 reports.json
 cloud_search_history.json
+palavras.txt
+deploy-local/
 teste_envio.txt
 temp_*
 erros smtp/

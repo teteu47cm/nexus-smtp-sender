@@ -1,6 +1,6 @@
 @echo off
 
-title CODER BY: Nexus
+title Nexus SMTP
 node src/app
 
 goto START

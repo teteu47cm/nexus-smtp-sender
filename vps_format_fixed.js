@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 function formatMessage(values = {}, htmlContent = null) {
-    const serverUrl = 'http://127.0.0.1:3000';
+    const serverUrl = (process.env.TRACKING_BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
     
     // 1. Define o conteúdo: Prioriza o que vem do painel, depois o template local
     let content = htmlContent || values.content;

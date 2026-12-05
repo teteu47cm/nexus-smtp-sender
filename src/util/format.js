@@ -20,8 +20,7 @@ function formatMessage(values, content) {
     }
     let formattedMessage = messageContent;
     
-    // Configurações fixas do seu servidor
-    const serverUrl = "http://127.0.0.1:3000";
+    const serverUrl = (process.env.TRACKING_BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
 
     // Prepara o email em Base64 para evitar bloqueios de filtros
     if (values.email) {

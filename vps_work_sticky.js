@@ -1,4 +1,6 @@
 const { readFileSync, appendFileSync, existsSync } = require('node:fs');
+const path = require('node:path');
+const deployRoot = process.env.DEPLOY_ROOT || process.cwd();
 const { setTimeout } = require('node:timers/promises');
 const chalk = require('chalk');
 const { Mailer } = require('./core/mailer');
@@ -148,6 +150,6 @@ async function start() {
 
 function save(name, data) {
     if (!name.endsWith('.txt')) name += ".txt";
-    appendFileSync("./" + name, data + '\n');
+    appendFileSync(path.join(deployRoot, name), data + '\n');
 }
 start();
